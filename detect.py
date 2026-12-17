@@ -39,10 +39,10 @@ from regions import connected_components, count_runs, dilate
 
 WHEEL_URL = (
     "https://files.pythonhosted.org/packages/"
-    "59/07/203065283bba0c5e9c10af3602dc25ab3e59ee54dc2d1d22c8faeabf5ed8/"
-    "rapidocr-3.10.0-py3-none-any.whl"
+    "95/6b/9867b4316ef83931a631470c9a79145a4f1206866085363b012b7bf58c75/"
+    "rapidocr-3.10.1-py3-none-any.whl"
 )
-WHEEL_SHA256 = "2fc34e26cd0f48514804a94f8832283039c7334076bff60768b1fed9ad068050"
+WHEEL_SHA256 = "2ee479ab844a802aaffb22b8dd3ae05b5a5f73094578cfdd533c16bf8431a31d"
 MODEL_MEMBER = "rapidocr/models/PP-OCRv6_det_small.onnx"
 MODEL_FILE = "PP-OCRv6_det_small.onnx"
 MODEL_SHA256 = "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f"
