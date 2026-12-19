@@ -1,7 +1,7 @@
 # torch is installed separately in the Dockerfile from the CPU wheel index
 # to avoid pulling ~2GB of CUDA libraries we don't use.
 fastapi==0.168.3
-uvicorn[standard]==0.56.0
+uvicorn[standard]==0.58.0
 pydantic==2.14.4
 pillow==13.0.0
 numpy==2.5.5
@@ -12,4 +12,4 @@ numpy==2.5.5
 onnxruntime==1.32.0
 # torch's dependency. The PyTorch CPU index lags PyPI, so this pin keeps filelock
 # current and visible to Renovate.
-filelock==4.5.3
+filelock==4.7.0
