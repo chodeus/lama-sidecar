@@ -168,8 +168,8 @@ the open one, and merging it cuts `vX.Y.Z`. After that, `nightly` is moved up to
 
 Each run of the build workflow lints, unit-tests, builds and Trivy-scans the image (fixable
 HIGH/CRITICAL only; reviewed exceptions live in `.trivyignore.yaml` with rationale), then runs a
-real-inpaint test on the scanned build. The image that it pushes is built after that, from the
-same commit; it takes the scanned layers from the build cache when the cache still holds them.
+real-inpaint test on the scanned build. The image that it pushes is that build: nothing is built
+a second time.
 
 ## License
 
