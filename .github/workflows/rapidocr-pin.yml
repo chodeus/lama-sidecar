@@ -3,7 +3,7 @@ name: rapidocr pin
 # Renovate bumps the rapidocr wheel name in detect.py but can't follow its URL or hashes; this commits them to the PR.
 on:
   pull_request:
-    branches: [main]
+    branches: [main, nightly]
     paths: ['detect.py']
 
 permissions:
@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write   # push the pin commit
-      actions: write    # re-run the required checks on it
+      actions: write    # approve the checks that wait on it
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -38,11 +38,9 @@ jobs:
             *) echo "model_changed=false" >> "$GITHUB_OUTPUT" ;;
           esac
 
-      # A push made with GITHUB_TOKEN starts no workflow, so the required checks are dispatched by hand.
-      - name: Commit and re-run the required checks
+      - name: Commit the pin
         if: steps.pin.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ github.head_ref }}
         run: |
           set -euo pipefail
@@ -50,11 +48,39 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -q -am "chore(deps): update rapidocr wheel URL and hashes"
           git push origin "HEAD:${HEAD_REF}"
-          gh workflow run ci.yml --ref "$HEAD_REF"
 
-      # Renovate automerges only when every check passes: a new detection model waits for a human.
+      # Must stay above the approval: the pin commit's checks wait until someone approves them, so a new detection model waits for a person.
       - name: Hold a changed detection model for review
         if: steps.pin.outputs.model_changed == 'true'
         run: |
-          echo "::error::The PP-OCRv6 detection model inside this rapidocr wheel changed; check /detect on real posters, then merge by hand."
+          echo "::error::The PP-OCRv6 detection model inside this rapidocr wheel changed. Check /detect on real posters, then approve the workflow runs that wait on the pull request. It can merge once its checks pass."
           exit 1
+
+      # A push made with the job token leaves its pull_request runs awaiting approval. As in chodeus-ops release-please.yml,
+      # the runs can appear seconds apart, so this polls the whole 2 minutes and approves each one as it appears.
+      - name: Approve the pin commit's checks
+        if: steps.pin.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # Each gh call is guarded: one failed call must not end the polling.
+          set -uo pipefail
+          sha=$(git rev-parse HEAD)
+          approved=0
+          for i in $(seq 0 12); do
+            # This repository's runs only: a fork's pull request can share the commit, and its approval stays a person's.
+            ids=$(gh api --paginate "repos/$GH_REPO/actions/runs?head_sha=$sha&status=action_required&event=pull_request" --jq ".workflow_runs[] | select(.head_repository.full_name == \"$GH_REPO\") | .id") || { echo "::warning::Could not list the runs of $sha in this poll."; ids=""; }
+            for id in $ids; do
+              if gh api -X POST "repos/$GH_REPO/actions/runs/$id/approve" >/dev/null; then
+                approved=$((approved + 1)); echo "Approved run $id"
+              else
+                echo "::warning::Could not approve run $id; it may already be approved."
+              fi
+            done
+            [ "$i" -lt 12 ] && sleep 10
+          done
+          if [ "$approved" -eq 0 ]; then
+            echo "::error::This job approved no workflow run of $sha. If the pull request shows no checks for that commit, approve the runs that wait there, or close and reopen it."
+            exit 1
+          fi
