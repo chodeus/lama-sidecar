@@ -38,11 +38,9 @@ jobs:
             *) echo "model_changed=false" >> "$GITHUB_OUTPUT" ;;
           esac
 
-      # A push made with GITHUB_TOKEN starts no workflow, so the required checks are dispatched by hand.
-      - name: Commit and re-run the required checks
+      - name: Commit the pin
         if: steps.pin.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ github.head_ref }}
         run: |
           set -euo pipefail
@@ -50,11 +48,20 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -q -am "chore(deps): update rapidocr wheel URL and hashes"
           git push origin "HEAD:${HEAD_REF}"
-          gh workflow run docker-publish.yml --ref "$HEAD_REF"
 
-      # Renovate automerges only when every check passes: a new detection model waits for a human.
+      # Must stay above the dispatch: a pin commit with no required checks does not merge by itself, so a new detection model waits for a person.
       - name: Hold a changed detection model for review
         if: steps.pin.outputs.model_changed == 'true'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
         run: |
-          echo "::error::The PP-OCRv6 detection model inside this rapidocr wheel changed; check /detect on real posters, then merge by hand."
+          echo "::error::The PP-OCRv6 detection model inside this rapidocr wheel changed. Check /detect on real posters, then run docker-publish.yml on ${HEAD_REF}: the pull request can merge once its checks pass."
           exit 1
+
+      # A push made with GITHUB_TOKEN starts no workflow, so the required checks are dispatched by hand.
+      - name: Re-run the required checks
+        if: steps.pin.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: gh workflow run docker-publish.yml --ref "$HEAD_REF"

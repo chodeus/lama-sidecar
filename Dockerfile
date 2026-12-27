@@ -18,7 +18,11 @@ RUN pip install --no-cache-dir "torch==${TORCH_VERSION}" \
     --index-url https://download.pytorch.org/whl/cpu
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Echoing BUILD_DAY, the day that CI passes, runs this layer and the next again when the day changes. Without it the build
+# cache keeps their unpinned packages as they were first installed. The torch layer above does not depend on it.
+ARG BUILD_DAY
+RUN echo "python packages as of ${BUILD_DAY}" \
+    && pip install --no-cache-dir -r requirements.txt
 
 # Upgrade setuptools and pip LAST so no earlier pip step reinstalls the base image's older,
 # vulnerable copies. Floors, not pins.
@@ -26,7 +30,7 @@ RUN pip install --no-cache-dir --upgrade 'setuptools>=82.0.1' 'pip>=26.3' \
     && python -c "import setuptools, sys; assert tuple(map(int, setuptools.__version__.split('.')[:2])) >= (78, 1), setuptools.__version__"
 
 # curl for the model download in entrypoint.sh. Upgrade first: the pinned base lags trixie-security, which Trivy fails on.
-# Below the pip layers, so they stay cached: echoing BUILD_DATE runs this layer again on each build that passes a new date.
+# Below the pip layers, so a new BUILD_DATE does not run them again: echoing it runs this layer again on each build that passes a new one.
 ARG BUILD_DATE
 RUN echo "packages as of ${BUILD_DATE}" \
     && apt-get update \

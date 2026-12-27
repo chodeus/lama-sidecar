@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # A build of the default branch is `:latest`, so a manual run from another branch still refreshes it.
+          # docker-build gives `:latest` to the default branch's build, so this row names that branch, whichever branch a manual run is on.
           - tag: latest
             ref: ${{ github.event.repository.default_branch }}
           - tag: nightly
@@ -30,7 +30,7 @@ jobs:
       actions: write
     # Pin to an immutable SHA, not @main: a commit to chodeus-ops main would
     # otherwise run in every consumer repo with its GITHUB_TOKEN (actions: write).
-    uses: chodeus/chodeus-ops/.github/workflows/image-refresh.yml@9c57aa80a13e0b7aeb0ba159b4f5f98d8afa52c4 # main
+    uses: chodeus/chodeus-ops/.github/workflows/image-refresh.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
     with:
       image: ghcr.io/chodeus/lama-sidecar:${{ matrix.tag }}
       # docker-publish.yml gives each run a new BUILD_DATE, so its build installs the packages again.
