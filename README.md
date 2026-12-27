@@ -146,14 +146,30 @@ typical poster wordmarks, and CHUB can override it per-request via its
 ```bash
 python test_regions.py                    # torch-free unit tests (geometry)
 python test_smoke.py http://HOST:8418     # end-to-end against a running sidecar
+./test_image.sh IMAGE                     # starts IMAGE, waits for its model, runs test_smoke.py on it, then restarts it
 ```
+
+## Image tags
+
+| Tag | What you get |
+|-----|--------------|
+| `latest` | The `main` branch: the newest release, built again with the same lama-sidecar version when its base image or its system packages have updates. A security fix can reach it between releases. Such a build can also take newer versions of the Python packages that `requirements.txt` does not pin. Everything else comes from `nightly` when a release is made: the changes first, then the new version number. |
+| `X.Y.Z`, such as `1.7.0` | That release only. It gets no automatic updates: what `latest` gets after the release does not reach it. |
+| `X.Y`, such as `1.7` | The newest release of that minor version. Like `X.Y.Z`, it gets no automatic updates between releases. |
+| `main` | The same image as `latest`. |
+| `nightly` | Every change merged to the `nightly` branch, as soon as it is merged and before it is released. For testing what the next release brings. It reports the version number of the release that it is built on. |
+| `sha-` and a short commit id, such as `sha-855c33c` | The newest build of that one commit. |
 
 ## Release
 
-Push a `vX.Y.Z` tag via release-please — CI lints, unit-tests, builds, Trivy-scans
-(fixable HIGH/CRITICAL only; reviewed exceptions live in `.trivyignore.yaml` with rationale),
-and runs a real-inpaint test. The release workflow rebuilds, **re-scans and
-re-smoke-tests the exact image before it is pushed** to GHCR.
+Work lands on `nightly`. A release starts with a pull request that promotes `nightly` to `main`,
+merged with a merge commit. release-please then opens the release pull request on `main`, or updates
+the open one, and merging it cuts `vX.Y.Z`. After that, `nightly` is moved up to `main`.
+
+Each run of the build workflow lints, unit-tests, builds and Trivy-scans the image (fixable
+HIGH/CRITICAL only; reviewed exceptions live in `.trivyignore.yaml` with rationale), then runs a
+real-inpaint test on the scanned build. The image that it pushes is built after that, from the
+same commit; it takes the scanned layers from the build cache when the cache still holds them.
 
 ## License
 

@@ -1,0 +1,120 @@
+name: "Docker Build & Publish"
+
+# A run lints, then builds, scans and tests the image. A push to main or nightly, or a dispatch on one of them (image-refresh.yml sends one
+# when a tag's packages are behind), also pushes it under its branch's name, and main's as `:latest` too, unless the branch has moved on.
+
+on:
+  push:
+    branches: [main, nightly]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A PR's runs share a group, so a new push cancels the one before. Every other run has a group of its own:
+  # a cancelled run of a release commit would leave that release without its version tags.
+  group: docker-build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # Runs only on a push to main: opens or updates release-please's release PR, and cuts the release once that PR is merged.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # What release-please.yml's job declares; GitHub checks it at startup, even on the runs that skip this job.
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    uses: chodeus/chodeus-ops/.github/workflows/release-please.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+
+  # On a push: sets the release-guard status on release-please's open release PR, red while nightly holds commits that main lacks.
+  # Never make that status a required check: only a release PR gets it.
+  release-guard:
+    needs: release
+    # Keep the status function: release is skipped off main, which would skip this job too.
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    # What release-guard.yml's job declares.
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    uses: chodeus/chodeus-ops/.github/workflows/release-guard.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.14'
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: python -m py_compile app.py lama.py regions.py detect.py upscale.py test_smoke.py test_regions.py
+
+      # Torch-free unit tests: fast feedback before the image build.
+      - run: pip install numpy pillow
+      - run: python test_regions.py
+
+  # What build hands to the Dockerfile: the time of the run for its package layer, and the day for its requirements layer.
+  stamp:
+    permissions: {}
+    runs-on: ubuntu-latest
+    outputs:
+      date: ${{ steps.now.outputs.date }}
+      day: ${{ steps.now.outputs.day }}
+    steps:
+      - id: now
+        run: |
+          now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          echo "date=${now}" >> "$GITHUB_OUTPUT"
+          echo "day=${now%%T*}" >> "$GITHUB_OUTPUT"
+
+  build:
+    # After release: on the push that a release is cut from, its tag must exist before the build reads the tags.
+    needs: [release, lint, stamp]
+    # Keep the status function: release is skipped on all but pushes to main, and a failed one must not hold back the image.
+    if: ${{ !cancelled() && needs.lint.result == 'success' && needs.stamp.result == 'success' }}
+    # The union of what docker-build's jobs declare: the checkout, the GHCR push and the scan's SARIF upload.
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
+    with:
+      platforms: linux/amd64
+      # Only a run on main or nightly pushes: a pull request's run, or a dispatch on another branch, builds, scans and tests alone.
+      push: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/nightly' }}
+      trivy_ignores: .trivyignore.yaml
+      # The run of the push to main that a release is cut from also pushes that release's version tags. No other run gets a version.
+      release_version: auto
+      # The scan job runs it on the image that it scanned; a failed test stops that job, so nothing is pushed.
+      test_script: test_image.sh
+      # BUILD_DATE, new for each run, builds the package layer again; BUILD_DAY, new each day, the requirements layer.
+      # The scan and the push get the same values, so the push can reuse the scanned layers.
+      build_args: |
+        BUILD_DATE=${{ needs.stamp.outputs.date }}
+        BUILD_DAY=${{ needs.stamp.outputs.day }}
+
+  notify-failure:
+    needs: [release, release-guard, lint, stamp, build]
+    # notify-discord.yml declares permissions: {}, so it needs no scopes.
+    permissions: {}
+    if: ${{ failure() && github.event_name != 'pull_request' }}
+    uses: chodeus/chodeus-ops/.github/workflows/notify-discord.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
+    with:
+      event_type: build
+      status: failure
+      title: "❌ ${{ github.workflow }} failed: ${{ github.ref_name }}"
+      # In place of the default text, which says that the build failed whichever job did.
+      description: "A job failed; the names are below. If this commit is a release, only a run of this commit publishes its version tags. Re-run all jobs, so that the build installs today's packages."
+      # Names the jobs that failed.
+      needs: ${{ toJSON(needs) }}
+      commit_sha: ${{ github.sha }}
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
