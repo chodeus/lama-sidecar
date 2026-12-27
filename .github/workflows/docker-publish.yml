@@ -88,7 +88,7 @@ jobs:
     uses: chodeus/chodeus-ops/.github/workflows/docker-build.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
     with:
       platforms: linux/amd64
-      # Only a run on main or nightly pushes: rapidocr-pin.yml dispatches this workflow on a Renovate branch for its checks alone.
+      # Only a run on main or nightly pushes: a pull request's run, or a dispatch on another branch, builds, scans and tests alone.
       push: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/nightly' }}
       trivy_ignores: .trivyignore.yaml
       # The run of the push to main that a release is cut from also pushes that release's version tags. No other run gets a version.
