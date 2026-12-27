@@ -45,7 +45,7 @@ WHEEL_URL = (
 WHEEL_SHA256 = "2ee479ab844a802aaffb22b8dd3ae05b5a5f73094578cfdd533c16bf8431a31d"
 MODEL_MEMBER = "rapidocr/models/PP-OCRv6_det_small.onnx"
 MODEL_FILE = "PP-OCRv6_det_small.onnx"
-MODEL_SHA256 = "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f"
+MODEL_SHA256 = "0000000000000000000000000000000000000000000000000000000000000000"
 
 # Detection doesn't need full poster resolution: cap the long edge before the
 # network resize and scale polygons back up afterwards.
