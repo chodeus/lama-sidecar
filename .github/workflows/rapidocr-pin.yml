@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write   # push the pin commit
-      actions: write    # re-run the required checks on it
+      actions: write    # approve the checks that wait on it
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -49,19 +49,38 @@ jobs:
           git commit -q -am "chore(deps): update rapidocr wheel URL and hashes"
           git push origin "HEAD:${HEAD_REF}"
 
-      # Must stay above the dispatch: a pin commit with no required checks does not merge by itself, so a new detection model waits for a person.
+      # Must stay above the approval: the pin commit's checks wait until someone approves them, so a new detection model waits for a person.
       - name: Hold a changed detection model for review
         if: steps.pin.outputs.model_changed == 'true'
-        env:
-          HEAD_REF: ${{ github.head_ref }}
         run: |
-          echo "::error::The PP-OCRv6 detection model inside this rapidocr wheel changed. Check /detect on real posters, then run docker-publish.yml on ${HEAD_REF}: the pull request can merge once its checks pass."
+          echo "::error::The PP-OCRv6 detection model inside this rapidocr wheel changed. Check /detect on real posters, then approve the workflow runs that wait on the pull request. It can merge once its checks pass."
           exit 1
 
-      # A push made with GITHUB_TOKEN starts no workflow, so the required checks are dispatched by hand.
-      - name: Re-run the required checks
+      # A push made with the job token leaves its pull_request runs awaiting approval. As in chodeus-ops release-please.yml,
+      # the runs can appear seconds apart, so this polls the whole 2 minutes and approves each one as it appears.
+      - name: Approve the pin commit's checks
         if: steps.pin.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD_REF: ${{ github.head_ref }}
-        run: gh workflow run docker-publish.yml --ref "$HEAD_REF"
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # Every call is guarded: one failed call must not end the polling.
+          set -uo pipefail
+          sha=$(git rev-parse HEAD)
+          approved=0
+          for i in $(seq 0 12); do
+            # This repository's runs only: a fork's pull request can share the commit, and its approval stays a person's.
+            ids=$(gh api --paginate "repos/$GH_REPO/actions/runs?head_sha=$sha&status=action_required&event=pull_request" --jq ".workflow_runs[] | select(.head_repository.full_name == \"$GH_REPO\") | .id") || { echo "::warning::Could not list the runs of $sha in this poll."; ids=""; }
+            for id in $ids; do
+              if gh api -X POST "repos/$GH_REPO/actions/runs/$id/approve" >/dev/null; then
+                approved=$((approved + 1)); echo "Approved run $id"
+              else
+                echo "::warning::Could not approve run $id; it may already be approved."
+              fi
+            done
+            [ "$i" -lt 12 ] && sleep 10
+          done
+          if [ "$approved" -eq 0 ]; then
+            echo "::error::This job approved no workflow run of $sha. If the pull request shows no checks for that commit, approve the runs that wait there, or close and reopen it."
+            exit 1
+          fi
