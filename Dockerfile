@@ -11,13 +11,6 @@ WORKDIR /app
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
-# curl for the model download in entrypoint.sh; clean apt lists to stay slim.
-# Upgrade first: the pinned base lags trixie-security, which Trivy fails on.
-RUN apt-get update \
-    && apt-get upgrade -y \
-    && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
-
 # CPU-only torch — keeps the image ~1.5GB instead of ~5GB with CUDA.
 # renovate: datasource=pypi depName=torch
 ARG TORCH_VERSION=2.15.0
@@ -31,6 +24,15 @@ RUN pip install --no-cache-dir -r requirements.txt
 # vulnerable copies. Floors, not pins.
 RUN pip install --no-cache-dir --upgrade 'setuptools>=82.0.1' 'pip>=26.3' \
     && python -c "import setuptools, sys; assert tuple(map(int, setuptools.__version__.split('.')[:2])) >= (78, 1), setuptools.__version__"
+
+# curl for the model download in entrypoint.sh. Upgrade first: the pinned base lags trixie-security, which Trivy fails on.
+# Below the pip layers, so they stay cached: echoing BUILD_DATE runs this layer again on each build that passes a new date.
+ARG BUILD_DATE
+RUN echo "packages as of ${BUILD_DATE}" \
+    && apt-get update \
+    && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY app.py lama.py regions.py detect.py upscale.py entrypoint.sh ./
 RUN chmod +x entrypoint.sh
