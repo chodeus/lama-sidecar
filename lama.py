@@ -50,6 +50,7 @@ import numpy as np
 import torch
 from PIL import Image, ImageChops, ImageFilter
 
+import big_lama
 from regions import (
     connected_components,
     count_runs,
@@ -164,9 +165,8 @@ class LamaModel:
         # A single explicit intra-op pool: concurrency is serialised by the API
         # layer, so one inference may use every core without oversubscription.
         torch.set_num_threads(torch_threads or os.cpu_count() or 1)
-        # TorchScript model is self-contained — no model class needed.
-        self.model = torch.jit.load(model_path, map_location=self.device)
-        self.model.eval()
+        # big_lama.py is the network; only its weights come from the file.
+        self.model = big_lama.load(model_path, self.device)
         # <=0 switches to a single whole-frame region (bounded by FULL_FRAME_RES).
         self.target_res = target_res
         self.region_pad = region_pad

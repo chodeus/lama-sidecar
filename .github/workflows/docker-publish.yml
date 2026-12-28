@@ -55,11 +55,12 @@ jobs:
           python-version: '3.14'
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
-      - run: python -m py_compile app.py lama.py regions.py detect.py upscale.py test_smoke.py test_regions.py
+      - run: python -m py_compile app.py lama.py big_lama.py weights.py regions.py detect.py upscale.py test_smoke.py test_regions.py test_weights.py
 
       # Torch-free unit tests: fast feedback before the image build.
       - run: pip install numpy pillow
       - run: python test_regions.py
+      - run: python test_weights.py
 
   # What build hands to the Dockerfile: the time of the run for its package layer, and the day for its requirements layer.
   stamp:

@@ -1,6 +1,6 @@
 # .coderabbit.yaml — lama-sidecar
-# CPU-only LaMa inpainting sidecar for CHUB: FastAPI API (app.py) over a
-# TorchScript model pipeline (lama.py) with pure-numpy mask geometry
+# CPU-only LaMa inpainting sidecar for CHUB: FastAPI API (app.py) over a model
+# pipeline (lama.py, big_lama.py, weights.py) with pure-numpy mask geometry
 # (regions.py) and lazily-fetched detect/upscale models.
 language: "en-US"
 
@@ -51,8 +51,9 @@ reviews:
           on EVERY bail-out path — empty ring, busy content, over-budget
           crop, failed download. "Do its best on ambiguous input" is a bug;
           the fallback is always the un-helped behaviour.
-        - regions.py stays torch-free pure numpy (the fast CI job unit-tests
-          it without the model); torch/model code belongs in lama.py only.
+        - regions.py and weights.py stay torch-free pure numpy (the fast CI job
+          unit-tests them without the model); torch code belongs in lama.py,
+          big_lama.py and upscale.py only.
         - BOUNDED INPUTS: anything request-derived that sizes an array, a
           crop, or a loop (mask runs, component counts, refine crop pixels,
           base64/pixel payloads) needs an explicit cap checked BEFORE the
@@ -77,8 +78,8 @@ reviews:
         - A guard that cannot fail is worse than none: an assertion reachable
           only when a list is non-empty passes vacuously. Pair it with a control
           that fails when the defect is injected.
-        - test_regions.py must stay importable without torch, or the fast job
-          silently starts testing nothing.
+        - test_regions.py and test_weights.py must stay importable without
+          torch: the fast job does not install it.
     - path: "requirements.txt"
       instructions: |-
         Dependency manifest for a CPU-only image:
