@@ -164,7 +164,8 @@ python test_smoke.py http://HOST:8418     # end-to-end against a running sidecar
 
 Work lands on `nightly`. A release starts with a pull request that promotes `nightly` to `main`,
 merged with a merge commit. release-please then opens the release pull request on `main`, or updates
-the open one, and merging it cuts `vX.Y.Z`. After that, `nightly` is moved up to `main`.
+the open one, and merging it cuts `vX.Y.Z`. That run then brings the release back into `nightly`. When
+it cannot, `nightly` stays as it is and the run fails with the reason.
 
 Each run of the build workflow lints, unit-tests, builds and Trivy-scans the image (fixable
 HIGH/CRITICAL only; reviewed exceptions live in `.trivyignore.yaml` with rationale), then runs a
