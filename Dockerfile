@@ -38,7 +38,7 @@ RUN echo "packages as of ${BUILD_DATE}" \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY app.py lama.py regions.py detect.py upscale.py entrypoint.sh ./
+COPY app.py lama.py big_lama.py weights.py regions.py detect.py upscale.py entrypoint.sh ./
 RUN chmod +x entrypoint.sh
 
 # Run as non-root by default. 99:100 = nobody:users on Unraid; the IDs are

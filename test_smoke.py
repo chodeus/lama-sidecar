@@ -10,7 +10,9 @@ Cases:
      must come back byte-identical — the sidecar's core contract.
   3. All-black mask: output must equal the input everywhere.
   4. debug:true returns JSON with region/scale/timing metadata.
-  5. /api/v1/detect and /api/v1/upscale, skipped with a warning on 404 so the
+  5. Striped poster with a hole at its edge: the fill must match what big-lama's own
+     TorchScript code gave.
+  6. /api/v1/detect and /api/v1/upscale, skipped with a warning on 404 so the
      script still works against pre-1.5 images.
 """
 
@@ -27,6 +29,19 @@ BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8418"
 # Mirror the server-side dilation so case 2 can assert bit-exactness outside
 # the dilated hole; sent explicitly so a tuned container can't skew the test.
 DILATE, FEATHER = 5, 2
+
+# case_reference_fill's red values, every 16 px of the hole, from torch.jit.load(big-lama.pt)
+# on torch 2.15, the last version that can load it.
+REFERENCE_FILL = [
+    [216, 52, 221, 55, 224, 53, 223, 50],
+    [77, 219, 48, 219, 47, 221, 44, 219],
+    [196, 61, 207, 53, 212, 41, 218, 42],
+    [112, 205, 68, 200, 53, 215, 36, 216],
+    [199, 72, 196, 65, 207, 33, 216, 39],
+    [108, 206, 67, 212, 41, 217, 28, 220],
+    [207, 78, 224, 53, 217, 44, 220, 43],
+    [95, 225, 64, 214, 55, 216, 50, 216],
+]
 
 
 def _b64_png(img: Image.Image) -> str:
@@ -130,6 +145,28 @@ def case_debug_meta() -> None:
     print(f"  debug meta: regions={body['regions']} scales={body['scales']}")
 
 
+def case_reference_fill() -> None:
+    y, x = np.mgrid[0:512, 0:512]
+    wave = 0.5 + 0.5 * np.sin(2 * np.pi * (x + y) / 32)
+    stripes = np.stack([60 + 150 * wave, 200 - 120 * wave, 90 + 60 * wave], -1)
+    img = Image.fromarray(stripes.astype("uint8"))
+    box = (0, 192, 127, 319)
+    ImageDraw.Draw(img).rectangle(box, fill=(0, 0, 0))
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).rectangle(box, fill=255)
+
+    # target_res 0 fills the frame as one region, so a tuned container can't skew the test.
+    resp = _inpaint({
+        "image": _b64_png(img), "mask": _b64_png(mask),
+        "dilate": 0, "feather": 0, "target_res": 0, "snap": False,
+    })
+    out = np.asarray(Image.open(io.BytesIO(resp.content)).convert("RGB"))
+    off = np.abs(out[200:320:16, 0:128:16, 0].astype(int) - REFERENCE_FILL)
+    print(f"  largest difference from the reference: {off.max()}")
+    # 2 allows for another CPU's rounding.
+    assert off.max() <= 2, f"the fill differs from big-lama's own:\n{off}"
+
+
 def case_optional_endpoints() -> None:
     poster = Image.new("RGB", (800, 1200), (30, 60, 120))
     ImageDraw.Draw(poster).text((80, 500), "THE  SMOKE  TEST", fill=(255, 255, 255),
@@ -163,7 +200,7 @@ def main() -> int:
     health = requests.get(f"{BASE}/health", timeout=10).json()
     print("health:", health)
     for case in (case_flat_bar, case_large_textured, case_noop_mask,
-                 case_debug_meta, case_optional_endpoints):
+                 case_debug_meta, case_reference_fill, case_optional_endpoints):
         print(f"{case.__name__}:")
         case()
     print("OK")

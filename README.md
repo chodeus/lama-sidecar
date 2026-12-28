@@ -53,7 +53,8 @@ Model downloads land in `/models`, are checksum-verified **before** being moved
 into place, and a cached model that fails verification is deleted and
 re-downloaded once (no crash loop). Override the inpainting source with
 `LAMA_MODEL_URL` / `LAMA_MODEL_MD5` / `LAMA_MODEL_SHA256` (an empty value skips
-that checksum).
+that checksum). The app takes only the weights from the file, so another one must
+be a TorchScript export of the same network, not frozen with `torch.jit.freeze`.
 
 ## Run
 
@@ -145,6 +146,7 @@ typical poster wordmarks, and CHUB can override it per-request via its
 
 ```bash
 python test_regions.py                    # torch-free unit tests (geometry)
+python test_weights.py                    # torch-free unit tests (reading the model file)
 python test_smoke.py http://HOST:8418     # end-to-end against a running sidecar
 ./test_image.sh IMAGE                     # starts IMAGE, waits for its model, runs test_smoke.py on it, then restarts it
 ```
@@ -177,7 +179,9 @@ a second time.
 Two separate licenses apply:
 
 - **This repository's code** (the sidecar wrapper, Dockerfile, scripts) — MIT,
-  see [LICENSE](LICENSE).
+  see [LICENSE](LICENSE). The two networks in it are ported from Apache-2.0
+  projects: `big_lama.py` from [LaMa](https://github.com/advimman/lama), the one
+  in `upscale.py` from [BasicSR](https://github.com/XPixelGroup/BasicSR).
 - **Model weights** are downloaded at runtime, not bundled in this image or
   repo, and belong to their original authors: `big-lama.pt` (Apache-2.0),
   `realesr-general-x4v3.pth` (Real-ESRGAN, BSD-3-Clause), PP-OCR detection
