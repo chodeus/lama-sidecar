@@ -1,7 +1,4 @@
-"""Reads the tensors of a TorchScript archive without torch, and without running its code.
-
-The archive is a zip: data.pkl holds the module tree, data/<key> the raw values its tensors view.
-"""
+"""Reads the tensors of a TorchScript archive without torch, and without running its code."""
 
 from __future__ import annotations
 
@@ -26,6 +23,7 @@ def _tensor(
     return np.ndarray(size, values.dtype, values, offset * step, [s * step for s in stride])
 
 
+# In the archive, data.pkl holds the module tree and data/<key> the raw values its tensors view.
 class _TreeUnpickler(pickle.Unpickler):
     """Builds the module tree. A name that a tree of tensors does not need is refused."""
 
