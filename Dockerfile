@@ -1,4 +1,6 @@
-FROM python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
+# latest.yml builds a release with main's newer value of the same line (name, major, minor and suffix).
+ARG PYTHON_IMAGE=python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
+FROM ${PYTHON_IMAGE}
 
 LABEL org.opencontainers.image.source="https://github.com/chodeus/lama-sidecar"
 LABEL org.opencontainers.image.description="Full-resolution LaMa inpainting sidecar for CHUB retexting"
@@ -13,7 +15,7 @@ ENV PYTHONUNBUFFERED=1 \
 
 # CPU-only torch — keeps the image ~1.5GB instead of ~5GB with CUDA.
 # renovate: datasource=pypi depName=torch
-ARG TORCH_VERSION=2.15.0
+ARG TORCH_VERSION=2.16.0
 RUN pip install --no-cache-dir "torch==${TORCH_VERSION}" \
     --index-url https://download.pytorch.org/whl/cpu
 
@@ -38,7 +40,7 @@ RUN echo "packages as of ${BUILD_DATE}" \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY app.py lama.py regions.py detect.py upscale.py entrypoint.sh ./
+COPY app.py lama.py big_lama.py weights.py regions.py detect.py upscale.py entrypoint.sh ./
 RUN chmod +x entrypoint.sh
 
 # Run as non-root by default. 99:100 = nobody:users on Unraid; the IDs are

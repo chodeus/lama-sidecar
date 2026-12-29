@@ -1,5 +1,5 @@
-# Daily: when the OS packages of `:latest` or `:nightly` fall behind, dispatch docker-publish.yml on the
-# tag's branch; its build, scan and test decide whether the refresh ships.
+# Daily: when the OS packages of `:latest` or `:nightly` fall behind, dispatch the workflow that builds
+# the tag; its build, scan and test, and the guard of `:latest`, decide whether the refresh ships.
 
 name: Image refresh
 
@@ -18,11 +18,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # docker-build gives `:latest` to the default branch's build, so this row names that branch, whichever branch a manual run is on.
+          # latest.yml builds the newest release again; docker-publish.yml builds main again.
           - tag: latest
-            ref: ${{ github.event.repository.default_branch }}
+            workflow: latest.yml
           - tag: nightly
-            ref: nightly
+            workflow: docker-publish.yml
     # The called workflow can only reduce what this job grants: the pull needs
     # packages: read and the dispatch needs actions: write.
     permissions:
@@ -30,13 +30,13 @@ jobs:
       actions: write
     # Pin to an immutable SHA, not @main: a commit to chodeus-ops main would
     # otherwise run in every consumer repo with its GITHUB_TOKEN (actions: write).
-    uses: chodeus/chodeus-ops/.github/workflows/image-refresh.yml@6eec16813f2c1ec1617d76e0b05c04d889b7ecff # main
+    uses: chodeus/chodeus-ops/.github/workflows/image-refresh.yml@05cc4752d8fa6e3dd74da5ba5e7e267e323b60be # main
     with:
       image: ghcr.io/chodeus/lama-sidecar:${{ matrix.tag }}
-      # docker-publish.yml gives each run a new BUILD_DATE, so its build installs the packages again.
-      workflow: docker-publish.yml
-      # The branch whose build carries the tag.
-      ref: ${{ matrix.ref }}
+      # Both workflows give each run a new BUILD_DATE, so the build installs the packages again.
+      workflow: ${{ matrix.workflow }}
+      # Both workflows start on the default branch, whichever branch a manual run is started on.
+      ref: ${{ github.event.repository.default_branch }}
     # Posts the package changes, or a failure; a clean check posts nothing.
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

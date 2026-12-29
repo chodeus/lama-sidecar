@@ -7,7 +7,7 @@
     ".": {
       "release-type": "simple",
       "package-name": "lama-sidecar",
-      "extra-files": ["app.py"],
+      "extra-files": ["app.py", "README.md"],
       "changelog-sections": [
         { "type": "feat", "section": "Features" },
         { "type": "fix", "section": "Bug Fixes" },

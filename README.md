@@ -53,7 +53,8 @@ Model downloads land in `/models`, are checksum-verified **before** being moved
 into place, and a cached model that fails verification is deleted and
 re-downloaded once (no crash loop). Override the inpainting source with
 `LAMA_MODEL_URL` / `LAMA_MODEL_MD5` / `LAMA_MODEL_SHA256` (an empty value skips
-that checksum).
+that checksum). The app takes only the weights from the file, so another one must
+be a TorchScript export of the same network, not frozen with `torch.jit.freeze`.
 
 ## Run
 
@@ -70,7 +71,7 @@ containers on the same Docker network and use `http://lama-sidecar:8418`.
 
 ### Install on Unraid
 
-1. Copy [`unraid/lama-sidecar.xml`](unraid/lama-sidecar.xml) to
+1. Copy [`unraid/lama-sidecar.xml`](https://github.com/chodeus/lama-sidecar/blob/v1.7.0/unraid/lama-sidecar.xml) to <!-- x-release-please-version -->
    `/boot/config/plugins/dockerMan/templates-user/` on the server.
 2. **Docker** tab → **Add Container** → pick **lama-sidecar** from the template
    dropdown.
@@ -145,6 +146,7 @@ typical poster wordmarks, and CHUB can override it per-request via its
 
 ```bash
 python test_regions.py                    # torch-free unit tests (geometry)
+python test_weights.py                    # torch-free unit tests (reading the model file)
 python test_smoke.py http://HOST:8418     # end-to-end against a running sidecar
 ./test_image.sh IMAGE                     # starts IMAGE, waits for its model, runs test_smoke.py on it, then restarts it
 ```
@@ -153,30 +155,31 @@ python test_smoke.py http://HOST:8418     # end-to-end against a running sidecar
 
 | Tag | What you get |
 |-----|--------------|
-| `latest` | The `main` branch: the newest release, built again with the same lama-sidecar version when its base image or its system packages have updates. A security fix can reach it between releases. Such a build can also take newer versions of the Python packages that `requirements.txt` does not pin. Everything else comes from `nightly` when a release is made: the changes first, then the new version number. |
+| `latest` | The newest release. It is built again, with the same lama-sidecar version, when its base image or its system packages have updates, so a security fix can reach it between releases. Such a build can also take newer versions of the Python packages that `requirements.txt` does not pin. A new minor version of Python, such as 3.15, waits for the next release. |
 | `X.Y.Z`, such as `1.7.0` | That release only. It gets no automatic updates: what `latest` gets after the release does not reach it. |
 | `X.Y`, such as `1.7` | The newest release of that minor version. Like `X.Y.Z`, it gets no automatic updates between releases. |
 | `main` | The same image as `latest`. |
-| `nightly` | Every change merged to the `nightly` branch, as soon as it is merged and before it is released. For testing what the next release brings. It reports the version number of the release that it is built on. |
-| `sha-` and a short commit id, such as `sha-855c33c` | The newest build of that one commit. |
+| `nightly` | Every change merged to `main`, as soon as it is merged and before it is released. It can break. For testing what the next release brings. It reports the version number of the release that it is built on. |
+| `sha-` and a short commit id, such as `sha-855c33c` | The newest `nightly` build of that one commit. |
 
 ## Release
 
-Work lands on `nightly`. A release starts with a pull request that promotes `nightly` to `main`,
-merged with a merge commit. release-please then opens the release pull request on `main`, or updates
-the open one, and merging it cuts `vX.Y.Z`. After that, `nightly` is moved up to `main`.
+Work lands on `main`, and each merge builds `nightly`. release-please keeps a release pull request open
+while something waits for a release. Merging that pull request cuts `vX.Y.Z` and builds `latest` from it.
 
-Each run of the build workflow lints, unit-tests, builds and Trivy-scans the image (fixable
-HIGH/CRITICAL only; reviewed exceptions live in `.trivyignore.yaml` with rationale), then runs a
-real-inpaint test on the scanned build. The image that it pushes is built after that, from the
-same commit; it takes the scanned layers from the build cache when the cache still holds them.
+Every pull request and every merge to `main` is linted and unit-tested. Every build, `latest` included,
+is Trivy-scanned (fixable HIGH/CRITICAL only; reviewed exceptions live in `.trivyignore.yaml` with
+rationale) and then runs a real-inpaint test. The image that is pushed is that scanned build: nothing
+is built a second time.
 
 ## License
 
 Two separate licenses apply:
 
 - **This repository's code** (the sidecar wrapper, Dockerfile, scripts) — MIT,
-  see [LICENSE](LICENSE).
+  see [LICENSE](LICENSE). The two networks in it are ported from Apache-2.0
+  projects: `big_lama.py` from [LaMa](https://github.com/advimman/lama), the one
+  in `upscale.py` from [BasicSR](https://github.com/XPixelGroup/BasicSR).
 - **Model weights** are downloaded at runtime, not bundled in this image or
   repo, and belong to their original authors: `big-lama.pt` (Apache-2.0),
   `realesr-general-x4v3.pth` (Real-ESRGAN, BSD-3-Clause), PP-OCR detection
