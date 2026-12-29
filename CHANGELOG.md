@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.7.1](https://github.com/chodeus/lama-sidecar/compare/v1.7.0...v1.7.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** update app dependencies ([#121](https://github.com/chodeus/lama-sidecar/issues/121)) ([73ae5fb](https://github.com/chodeus/lama-sidecar/commit/73ae5fb0454275f39c48465d908b05220e70ec28))
+* **docker:** :latest is built from the newest release, and :nightly from main ([#127](https://github.com/chodeus/lama-sidecar/issues/127)) ([a53c6a4](https://github.com/chodeus/lama-sidecar/commit/a53c6a4ce8f3b2c27755ce37e89b3a07da71334b))
+* load big-lama without TorchScript, which PyTorch 2.16 removed ([#126](https://github.com/chodeus/lama-sidecar/issues/126)) ([b604f21](https://github.com/chodeus/lama-sidecar/commit/b604f21f9884ce28b65af73a84c69f7f004e97d7))
+
 ## [1.7.0](https://github.com/chodeus/lama-sidecar/compare/v1.6.3...v1.7.0) (2026-12-27)
 
 
