@@ -71,7 +71,7 @@ containers on the same Docker network and use `http://lama-sidecar:8418`.
 
 ### Install on Unraid
 
-1. Copy [`unraid/lama-sidecar.xml`](unraid/lama-sidecar.xml) to
+1. Copy [`unraid/lama-sidecar.xml`](https://github.com/chodeus/lama-sidecar/blob/v1.7.0/unraid/lama-sidecar.xml) to <!-- x-release-please-version -->
    `/boot/config/plugins/dockerMan/templates-user/` on the server.
 2. **Docker** tab → **Add Container** → pick **lama-sidecar** from the template
    dropdown.
@@ -155,24 +155,22 @@ python test_smoke.py http://HOST:8418     # end-to-end against a running sidecar
 
 | Tag | What you get |
 |-----|--------------|
-| `latest` | The `main` branch: the newest release, built again with the same lama-sidecar version when its base image or its system packages have updates. A security fix can reach it between releases. Such a build can also take newer versions of the Python packages that `requirements.txt` does not pin. Everything else comes from `nightly` when a release is made: the changes first, then the new version number. |
+| `latest` | The newest release. It is built again, with the same lama-sidecar version, when its base image or its system packages have updates, so a security fix can reach it between releases. Such a build can also take newer versions of the Python packages that `requirements.txt` does not pin. A new minor version of Python, such as 3.15, waits for the next release. |
 | `X.Y.Z`, such as `1.7.0` | That release only. It gets no automatic updates: what `latest` gets after the release does not reach it. |
 | `X.Y`, such as `1.7` | The newest release of that minor version. Like `X.Y.Z`, it gets no automatic updates between releases. |
 | `main` | The same image as `latest`. |
-| `nightly` | Every change merged to the `nightly` branch, as soon as it is merged and before it is released. For testing what the next release brings. It reports the version number of the release that it is built on. |
-| `sha-` and a short commit id, such as `sha-855c33c` | The newest build of that one commit. |
+| `nightly` | Every change merged to `main`, as soon as it is merged and before it is released. It can break. For testing what the next release brings. It reports the version number of the release that it is built on. |
+| `sha-` and a short commit id, such as `sha-855c33c` | The newest `nightly` build of that one commit. |
 
 ## Release
 
-Work lands on `nightly`. A release starts with a pull request that promotes `nightly` to `main`,
-merged with a merge commit. release-please then opens the release pull request on `main`, or updates
-the open one, and merging it cuts `vX.Y.Z`. That run then brings the release back into `nightly`. When
-it cannot, `nightly` stays as it is and the run fails with the reason.
+Work lands on `main`, and each merge builds `nightly`. release-please keeps a release pull request open
+while something waits for a release. Merging that pull request cuts `vX.Y.Z` and builds `latest` from it.
 
-Each run of the build workflow lints, unit-tests, builds and Trivy-scans the image (fixable
-HIGH/CRITICAL only; reviewed exceptions live in `.trivyignore.yaml` with rationale), then runs a
-real-inpaint test on the scanned build. The image that it pushes is that build: nothing is built
-a second time.
+Every pull request and every merge to `main` is linted and unit-tested. Every build, `latest` included,
+is Trivy-scanned (fixable HIGH/CRITICAL only; reviewed exceptions live in `.trivyignore.yaml` with
+rationale) and then runs a real-inpaint test. The image that is pushed is that scanned build: nothing
+is built a second time.
 
 ## License
 

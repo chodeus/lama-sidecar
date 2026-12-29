@@ -3,7 +3,7 @@ name: rapidocr pin
 # Renovate bumps the rapidocr wheel name in detect.py but can't follow its URL or hashes; this commits them to the PR.
 on:
   pull_request:
-    branches: [main, nightly]
+    branches: [main]
     paths: ['detect.py']
 
 permissions:
