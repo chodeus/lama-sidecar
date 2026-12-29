@@ -1,6 +1,5 @@
-# Trivy ignore list for the lama-sidecar image scan: docker-publish.yml and latest.yml
-# hand it to the shared build as `trivy_ignores`. A release is scanned with its own copy,
-# so commit a change here as `fix:`: `:latest` gets it with the next release.
+# docker-publish.yml and latest.yml hand this list to the image scan. A release is scanned with its
+# own copy, so commit a change here as `fix:`: `:latest` gets it with the next release.
 #
 # The scan runs with ignore-unfixed, so unpatched base-OS CVEs (nothing we can
 # action) don't wedge the build. This file is for a *fixable* HIGH/CRITICAL we
