@@ -137,7 +137,7 @@ async def _lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="lama-sidecar", version="1.7.0", lifespan=_lifespan  # x-release-please-version
+    title="lama-sidecar", version="1.7.1", lifespan=_lifespan  # x-release-please-version
 )
 
 
