@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.2](https://github.com/chodeus/lama-sidecar/compare/v1.7.1...v1.7.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** update app dependencies ([#130](https://github.com/chodeus/lama-sidecar/issues/130)) ([@renovate](https://github.com/renovate)[bot]) ([8bf17f2](https://github.com/chodeus/lama-sidecar/commit/8bf17f29cd896a40bd50e447bccf9bf8097ffd86))
+
 ## [1.7.1](https://github.com/chodeus/lama-sidecar/compare/v1.7.0...v1.7.1) (2026-12-29)
 
 
