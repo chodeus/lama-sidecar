@@ -71,7 +71,7 @@ containers on the same Docker network and use `http://lama-sidecar:8418`.
 
 ### Install on Unraid
 
-1. Copy [`unraid/lama-sidecar.xml`](https://github.com/chodeus/lama-sidecar/blob/v1.7.1/unraid/lama-sidecar.xml) to <!-- x-release-please-version -->
+1. Copy [`unraid/lama-sidecar.xml`](https://github.com/chodeus/lama-sidecar/blob/v1.7.2/unraid/lama-sidecar.xml) to <!-- x-release-please-version -->
    `/boot/config/plugins/dockerMan/templates-user/` on the server.
 2. **Docker** tab → **Add Container** → pick **lama-sidecar** from the template
    dropdown.
