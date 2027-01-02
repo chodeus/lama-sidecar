@@ -1,10 +1,10 @@
 # torch is installed separately in the Dockerfile from the CPU wheel index
 # to avoid pulling ~2GB of CUDA libraries we don't use.
-fastapi==0.168.5
+fastapi==0.170.4
 uvicorn[standard]==0.58.0
 pydantic==2.14.4
 pillow==13.0.0
-numpy==2.5.5
+numpy==2.6.0
 # detect.py runs the PP-OCRv6 det model under onnxruntime; the model file is
 # fetched lazily from the pinned rapidocr wheel (see detect.py — the rapidocr
 # package itself needs full opencv-python, whose Qt links libGL the slim image
